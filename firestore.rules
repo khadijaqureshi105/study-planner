@@ -1,0 +1,57 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    function creatingOwn() {
+      return signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    function validSubject() {
+      let d = request.resource.data;
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 60
+          && d.deadline is string && d.deadline.size() == 10
+          && d.targetHours is number && d.targetHours > 0 && d.targetHours <= 500;
+    }
+
+    function validSession() {
+      let d = request.resource.data;
+      return d.subjectId is string
+          && d.subjectName is string && d.subjectName.size() <= 60
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+          && d.date is string && d.date.size() == 10
+          && d.minutes is number && d.minutes >= 5 && d.minutes <= 600
+          && d.status in ['planned', 'done']
+          && d.notes is string && d.notes.size() <= 300;
+    }
+
+    // Subjects: each user can only see and change their own.
+    match /subjects/{subjectId} {
+      allow read: if isOwner();
+      allow create: if creatingOwn() && validSubject();
+      allow update: if isOwner() && request.resource.data.uid == resource.data.uid && validSubject();
+      allow delete: if isOwner();
+    }
+
+    // Study sessions: same owner-only rule.
+    match /sessions/{sessionId} {
+      allow read: if isOwner();
+      allow create: if creatingOwn() && validSession();
+      allow update: if isOwner() && request.resource.data.uid == resource.data.uid && validSession();
+      allow delete: if isOwner();
+    }
+
+    // Everything else is blocked.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
