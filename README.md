@@ -1,4 +1,7 @@
 # Study Planner (Firebase)
+**Student:** Khadija Qureshi
+**Roll Number:** S25BDOCS1M01123
+**Class:** BS-CS 4th, Section 4M
 
 **Course:** BS-CS 4th – ADBMS (CS208) – Firebase Project Assignment
 **Assigned project:** Study Planner — add study sessions, subjects, deadlines and progress.
